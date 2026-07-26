@@ -1,12 +1,12 @@
-FROM rust:1.75-slim AS builder
-RUN apt-get update && apt-get install -y pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
+FROM rust:1.80-alpine as builder
+RUN apk add --no-libc-dev musl-dev gcc
 WORKDIR /app
-COPY Cargo.toml Cargo.lock* ./
+COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 RUN cargo build --release
-
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
+FROM alpine:latest
+RUN apk --no-cache add ca-certificates tzdata
+ENV TZ=America/Lima
 WORKDIR /app
-COPY --from=builder /app/target/release/homelab-cron-trigger .
-CMD ["./homelab-cron-trigger"]
+COPY --from=builder /app/target/release/homelab-cron-trigger /app/cron-trigger
+CMD ["./cron-trigger"]
